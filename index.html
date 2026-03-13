@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeLens</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0a;
+  --sidebar:#111111;
+  --border:#1f1f1f;
+  --border2:#2a2a2a;
+  --surface:#161616;
+  --surface2:#1c1c1c;
+  --text:#ededed;
+  --text2:#a1a1a1;
+  --text3:#555;
+  --accent:#fff;
+  --blue:#3b82f6;
+  --green:#22c55e;
+  --input-bg:#111;
+  --radius:10px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Geist',sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex}
+
+/* ── Sidebar ── */
+.sidebar{width:240px;min-height:100vh;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;padding:0}
+.sb-logo{padding:16px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.sb-logo-icon{width:24px;height:24px;background:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.sb-logo-name{font-size:14px;font-weight:600;color:var(--text)}
+.sb-new{margin:10px 10px 0;padding:8px 12px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;font-size:13px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:8px;transition:all .15s;font-family:'Geist',sans-serif;width:calc(100% - 20px)}
+.sb-new:hover{background:var(--surface);color:var(--text);border-color:#333}
+.sb-section{padding:16px 10px 6px}
+.sb-section-label{font-size:11px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;padding:0 6px;margin-bottom:4px}
+.sb-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;color:var(--text2);font-size:13px;transition:all .13s;border:none;background:none;width:100%;text-align:left;font-family:'Geist',sans-serif}
+.sb-item:hover{background:var(--surface2);color:var(--text)}
+.sb-item.active{background:var(--surface2);color:var(--text)}
+.sb-item svg{width:14px;height:14px;flex-shrink:0;opacity:.7}
+.sb-divider{height:1px;background:var(--border);margin:8px 10px}
+.sb-history-item{padding:6px 8px;border-radius:5px;font-size:12px;color:var(--text3);cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:all .13s}
+.sb-history-item:hover{color:var(--text2);background:var(--surface2)}
+.sb-footer{margin-top:auto;padding:12px 10px;border-top:1px solid var(--border)}
+.sb-footer-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--text3);transition:all .13s}
+.sb-footer-row:hover{color:var(--text2)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;min-height:100vh;overflow:hidden}
+
+/* ── Center view (home) ── */
+.home-view{flex:1;display:flex;flex-direction:column;align-items:center;padding:0 24px 40px;overflow-y:auto}
+.home-top{padding-top:clamp(40px,8vh,90px);text-align:center;width:100%;max-width:680px;margin-bottom:32px}
+.home-title{font-size:clamp(22px,3vw,30px);font-weight:600;letter-spacing:-.5px;margin-bottom:8px}
+.home-sub{font-size:14px;color:var(--text2);font-weight:300}
+
+/* ── Input bar ── */
+.input-bar-wrap{width:100%;max-width:680px;margin-bottom:28px}
+.input-bar{background:var(--surface);border:1px solid var(--border2);border-radius:12px;overflow:hidden;transition:border-color .15s}
+.input-bar:focus-within{border-color:#333}
+.ib-mode-row{display:flex;align-items:center;gap:2px;padding:10px 12px 0}
+.ib-mode-btn{padding:4px 10px;border-radius:5px;border:none;background:none;font-family:'Geist',sans-serif;font-size:12px;font-weight:500;color:var(--text3);cursor:pointer;transition:all .13s}
+.ib-mode-btn:hover{color:var(--text2);background:var(--surface2)}
+.ib-mode-btn.active{background:var(--surface2);color:var(--text)}
+.ib-divider{height:1px;background:var(--border);margin:8px 0 0}
+.ib-textarea{width:100%;background:none;border:none;outline:none;padding:14px 16px;font-family:'Geist Mono',monospace;font-size:13px;color:var(--text);resize:none;min-height:110px;line-height:1.6}
+.ib-textarea::placeholder{color:var(--text3)}
+.ib-error-input{width:100%;background:none;border:none;border-top:1px solid var(--border);outline:none;padding:10px 16px;font-family:'Geist',sans-serif;font-size:13px;color:var(--text2);resize:none;min-height:52px;line-height:1.5}
+.ib-error-input::placeholder{color:var(--text3)}
+.ib-bottom{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 12px;gap:10px}
+.ib-pills{display:flex;gap:5px;flex-wrap:wrap;flex:1}
+.ib-pill{padding:4px 10px;border-radius:100px;border:1px solid var(--border2);background:none;font-family:'Geist',sans-serif;font-size:11.5px;font-weight:500;color:var(--text3);cursor:pointer;transition:all .13s}
+.ib-pill:hover{border-color:#333;color:var(--text2)}
+.ib-pill.on{border-color:#333;background:var(--surface2);color:var(--text)}
+.ib-pill.on::before{content:'✓ '}
+.ib-actions{display:flex;align-items:center;gap:8px}
+.lang-select{background:var(--surface2);border:1px solid var(--border2);border-radius:6px;color:var(--text2);font-family:'Geist',sans-serif;font-size:12px;padding:5px 24px 5px 8px;outline:none;cursor:pointer;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M1 1l3 3 3-3' stroke='%23555' stroke-width='1.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}
+.lang-select option{background:#1c1c1c}
+.send-btn{width:32px;height:32px;border-radius:7px;background:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.send-btn:hover{background:#e5e5e5;transform:scale(1.04)}
+.send-btn:disabled{opacity:.3;cursor:not-allowed;transform:none}
+.send-btn svg{width:14px;height:14px}
+
+/* Upload zone (app inventor) */
+.upload-zone{margin:0 12px 12px;border:1.5px dashed var(--border2);border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:all .15s;background:var(--surface)}
+.upload-zone:hover,.upload-zone.drag-over{border-color:#444;background:var(--surface2)}
+.upload-zone-title{font-size:13px;color:var(--text2);margin-bottom:3px}
+.upload-zone-sub{font-size:11.5px;color:var(--text3)}
+.upload-ok{font-size:12px;color:var(--green);margin-top:6px;display:none}
+input[type="file"]{display:none}
+
+/* ── Community / recent cards ── */
+.cards-section{width:100%;max-width:780px}
+.cards-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cards-title{font-size:13px;color:var(--text2)}
+.cards-browse{font-size:12px;color:var(--text3);cursor:pointer;display:flex;align-items:center;gap:4px}
+.cards-browse:hover{color:var(--text2)}
+.cards-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.project-card{background:var(--surface);border:1px solid var(--border);border-radius:9px;overflow:hidden;cursor:pointer;transition:all .18s}
+.project-card:hover{border-color:var(--border2);background:var(--surface2)}
+.pc-preview{height:100px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:28px;border-bottom:1px solid var(--border)}
+.pc-bottom{padding:10px 12px}
+.pc-name{font-size:12px;font-weight:500;color:var(--text);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-meta{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px}
+.pc-dot{width:4px;height:4px;border-radius:50%;background:var(--text3)}
+
+/* ── Loading ── */
+.loading-view{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.loading-spinner{width:28px;height:28px;border:2px solid var(--border2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-label{font-size:13px;color:var(--text2)}
+.loading-dots{display:flex;gap:4px}
+.ld{width:4px;height:4px;border-radius:50%;background:var(--text3);animation:lpulse 1.3s ease-in-out infinite}
+.ld:nth-child(2){animation-delay:.15s}.ld:nth-child(3){animation-delay:.3s}
+@keyframes lpulse{0%,100%{background:var(--text3)}50%{background:var(--text2)}}
+
+/* ── Results view ── */
+.results-view{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.results-topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--border);flex-shrink:0}
+.results-topbar-left{display:flex;align-items:center;gap:10px}
+.back-btn{display:flex;align-items:center;gap:6px;padding:5px 10px;background:none;border:1px solid var(--border2);border-radius:6px;color:var(--text2);font-family:'Geist',sans-serif;font-size:12px;cursor:pointer;transition:all .13s}
+.back-btn:hover{border-color:#333;color:var(--text)}
+.results-badge{display:flex;align-items:center;gap:5px;padding:4px 9px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);border-radius:100px;font-size:11.5px;font-weight:500;color:var(--green)}
+.results-tabs{display:flex;align-items:center;gap:2px}
+.rtab{padding:5px 14px;border-radius:5px;border:none;background:none;font-family:'Geist',sans-serif;font-size:12px;font-weight:500;color:var(--text3);cursor:pointer;transition:all .13s}
+.rtab:hover{color:var(--text2);background:var(--surface2)}
+.rtab.active{background:var(--surface2);color:var(--text)}
+.results-body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.rpanel{flex:1;overflow-y:auto;padding:24px 28px}
+.rpanel::-webkit-scrollbar{width:4px}
+.rpanel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.rpanel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.rpanel-title{font-size:12px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.4px}
+.copy-btn{padding:4px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:5px;font-family:'Geist',sans-serif;font-size:11.5px;color:var(--text2);cursor:pointer;transition:all .13s}
+.copy-btn:hover{border-color:#333;color:var(--text)}
+.code-block{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:18px 20px;font-family:'Geist Mono',monospace;font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;color:var(--text);overflow-y:auto;max-height:calc(100vh - 180px)}
+.prose-block{font-size:14px;line-height:1.7;color:var(--text2);max-width:660px}
+.prose-block p{margin-bottom:12px}
+.flowchart-block{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:24px;min-height:160px;display:flex;align-items:center;justify-content:center;overflow:auto;margin-bottom:14px}
+.flowchart-src-block{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:16px 18px;font-family:'Geist Mono',monospace;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:var(--text2);max-height:200px;overflow-y:auto;margin-top:10px}
+
+/* Error */
+.err-toast{display:flex;align-items:flex-start;gap:8px;padding:10px 14px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:7px;font-size:13px;color:#f87171;margin-bottom:12px;line-height:1.5}
+
+.hidden{display:none!important}
+
+@media(max-width:700px){
+  .sidebar{display:none}
+  .cards-grid{grid-template-columns:repeat(2,1fr)}
+  .home-view{padding:0 16px 32px}
+}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">🔬</div>
+    <span class="sb-logo-name">CodeLens</span>
+  </div>
+  <button class="sb-new" onclick="resetForm()">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px"><path d="M8 3v10M3 8h10"/></svg>
+    New session
+  </button>
+
+  <div class="sb-section">
+    <div class="sb-section-label">Tools</div>
+    <button class="sb-item active">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5"/><path d="M8 5v3l2 2"/></svg>
+      Debug Code
+    </button>
+    <button class="sb-item">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+      Flowchart Only
+    </button>
+    <button class="sb-item">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 4h10M3 8h10M3 12h6"/></svg>
+      App Inventor
+    </button>
+  </div>
+
+  <div class="sb-divider"></div>
+
+  <div class="sb-section">
+    <div class="sb-section-label">Recent</div>
+    <div class="sb-history-item">Python login form bug</div>
+    <div class="sb-history-item">App Inventor counter app</div>
+    <div class="sb-history-item">JavaScript async error</div>
+    <div class="sb-history-item">Java null pointer fix</div>
+  </div>
+
+  <div class="sb-footer">
+    <div class="sb-footer-row">
+      <div class="status-dot"></div>
+      Make.com connected
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- HOME VIEW -->
+  <div class="home-view" id="home-view">
+    <div class="home-top">
+      <h1 class="home-title">What can I help you debug?</h1>
+      <p class="home-sub">AI-powered code debugger + flowchart generator. Works with normal code and MIT App Inventor.</p>
+    </div>
+
+    <!-- Input bar -->
+    <div class="input-bar-wrap">
+
+      <div class="err-toast hidden" id="err-toast">
+        <span>⚠</span><span id="err-text"></span>
+      </div>
+
+      <div class="input-bar">
+        <!-- Mode tabs -->
+        <div class="ib-mode-row">
+          <button class="ib-mode-btn active" id="btn-code" onclick="setMode('code')">Normal Code</button>
+          <button class="ib-mode-btn" id="btn-appinventor" onclick="setMode('appinventor')">MIT App Inventor</button>
+        </div>
+        <div class="ib-divider"></div>
+
+        <!-- Code textarea -->
+        <textarea class="ib-textarea" id="code-input" placeholder="Paste your broken code here…"></textarea>
+
+        <!-- App Inventor upload -->
+        <div class="upload-zone hidden" id="upload-zone" onclick="document.getElementById('file-input').click()">
+          <div class="upload-zone-title">Drop your blocks screenshot here</div>
+          <div class="upload-zone-sub">or click to browse — PNG, JPG, WEBP</div>
+          <div class="upload-ok" id="upload-ok"></div>
+        </div>
+        <input type="file" id="file-input" accept="image/*" onchange="handleFile(this)">
+
+        <!-- Error description -->
+        <textarea class="ib-error-input" id="error-desc" placeholder="Describe the error or what's going wrong…"></textarea>
+
+        <!-- Bottom bar -->
+        <div class="ib-bottom">
+          <div class="ib-pills">
+            <button class="ib-pill on" id="pill-debug" onclick="togglePill('debug')">Debug & fix</button>
+            <button class="ib-pill on" id="pill-flowchart" onclick="togglePill('flowchart')">Flowchart</button>
+            <button class="ib-pill" id="pill-explain" onclick="togglePill('explain')">Explain</button>
+          </div>
+          <div class="ib-actions">
+            <select class="lang-select" id="language">
+              <option value="">Language…</option>
+              <option>Python</option><option>JavaScript</option><option>Java</option>
+              <option>C++</option><option>C#</option><option>HTML/CSS</option>
+              <option>PHP</option><option>Swift</option><option>Kotlin</option>
+              <option>TypeScript</option><option>Ruby</option><option>Go</option>
+              <option>Rust</option><option>Other</option>
+            </select>
+            <button class="send-btn" id="send-btn" onclick="submitCode()" title="Analyze">
+              <svg viewBox="0 0 16 16" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent sessions / example cards -->
+    <div class="cards-section">
+      <div class="cards-header">
+        <span class="cards-title">From the community</span>
+        <span class="cards-browse">Browse all →</span>
+      </div>
+      <div class="cards-grid">
+        <div class="project-card">
+          <div class="pc-preview" style="background:#0d1117;font-size:11px;font-family:'Geist Mono',monospace;color:#58a6ff;padding:10px;align-items:flex-start;overflow:hidden">
+            <div style="color:#ff7b72">def <span style="color:#79c0ff">fibonacci</span>(n):</div>
+            <div style="color:#e6edf3;padding-left:12px">if n &lt;= 1:</div>
+            <div style="color:#e6edf3;padding-left:24px">return n</div>
+            <div style="color:#ff7b72;padding-left:12px">return <span style="color:#79c0ff">fib</span>(n-1)</div>
+          </div>
+          <div class="pc-bottom">
+            <div class="pc-name">Python Fibonacci bug</div>
+            <div class="pc-meta"><span>🐍 Python</span><span class="pc-dot"></span><span>Fixed in 3s</span></div>
+          </div>
+        </div>
+        <div class="project-card">
+          <div class="pc-preview" style="background:#0d1117;font-size:11px;font-family:'Geist Mono',monospace;padding:10px;align-items:flex-start;overflow:hidden">
+            <div style="color:#8b949e">// button handler</div>
+            <div style="color:#ff7b72">btn.<span style="color:#d2a8ff">addEventListner</span>(</div>
+            <div style="color:#a5d6ff;padding-left:12px">'click'</div>
+            <div style="color:#e6edf3">)</div>
+          </div>
+          <div class="pc-bottom">
+            <div class="pc-name">JS event listener typo</div>
+            <div class="pc-meta"><span>⚡ JavaScript</span><span class="pc-dot"></span><span>2 issues found</span></div>
+          </div>
+        </div>
+        <div class="project-card">
+          <div class="pc-preview" style="background:#1a1a2e;display:flex;align-items:center;justify-content:center">
+            <div style="font-size:11px;color:#a78bfa;font-family:'Geist',sans-serif;text-align:center;padding:8px">
+              <div style="font-size:20px;margin-bottom:4px">🧩</div>
+              <div>App Inventor</div>
+              <div style="color:#7c3aed;font-size:10px">Counter App</div>
+            </div>
+          </div>
+          <div class="pc-bottom">
+            <div class="pc-name">MIT App Inventor counter</div>
+            <div class="pc-meta"><span>🧩 Blocks</span><span class="pc-dot"></span><span>Logic fixed</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADING VIEW -->
+  <div class="loading-view hidden" id="loading-view">
+    <div class="loading-spinner"></div>
+    <div class="loading-label">Analyzing your code…</div>
+    <div class="loading-dots">
+      <div class="ld"></div><div class="ld"></div><div class="ld"></div>
+    </div>
+  </div>
+
+  <!-- RESULTS VIEW -->
+  <div class="results-view hidden" id="results-view">
+    <div class="results-topbar">
+      <div class="results-topbar-left">
+        <button class="back-btn" onclick="resetForm()">← Back</button>
+        <div class="results-badge">
+          <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#22c55e"/></svg>
+          Analysis complete
+        </div>
+      </div>
+      <div class="results-tabs" id="result-tabs"></div>
+    </div>
+    <div class="results-body">
+      <div id="result-panels"></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+<script>
+// ── Config ───────────────────────────────────
+const WEBHOOK_URL = 'https://hook.us2.make.com/luawc1nbs5dqi756nfrnix5wm0a577ya';
+
+// ── State ────────────────────────────────────
+let mode = 'code';
+let uploadedFile = null;
+let pills = new Set(['debug','flowchart']);
+
+mermaid.initialize({
+  startOnLoad:false, theme:'dark',
+  themeVariables:{
+    primaryColor:'#1c1c1c', primaryTextColor:'#ededed',
+    primaryBorderColor:'#2a2a2a', lineColor:'#555',
+    background:'#0a0a0a', mainBkg:'#161616',
+    fontFamily:'Geist, sans-serif'
+  }
+});
+
+// ── Mode ─────────────────────────────────────
+function setMode(m){
+  mode = m;
+  document.getElementById('btn-code').classList.toggle('active', m==='code');
+  document.getElementById('btn-appinventor').classList.toggle('active', m==='appinventor');
+  document.getElementById('code-input').classList.toggle('hidden', m!=='code');
+  document.getElementById('upload-zone').classList.toggle('hidden', m!=='appinventor');
+  document.getElementById('language').parentElement.style.display = m==='code' ? '' : 'none';
+}
+
+// ── Pills ─────────────────────────────────────
+function togglePill(id){
+  const p = document.getElementById('pill-'+id);
+  if(pills.has(id)){ pills.delete(id); p.classList.remove('on'); }
+  else { pills.add(id); p.classList.add('on'); }
+}
+
+// ── File upload ──────────────────────────────
+function handleFile(i){
+  const f = i.files[0]; if(!f) return;
+  uploadedFile = f;
+  const el = document.getElementById('upload-ok');
+  el.textContent = '✓ '+f.name; el.style.display='block';
+  document.getElementById('upload-zone').style.borderColor='#22c55e';
+}
+const uz = document.getElementById('upload-zone');
+uz.addEventListener('dragover', e=>{e.preventDefault();uz.classList.add('drag-over');});
+uz.addEventListener('dragleave', ()=>uz.classList.remove('drag-over'));
+uz.addEventListener('drop', e=>{
+  e.preventDefault(); uz.classList.remove('drag-over');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/')){uploadedFile=f;const el=document.getElementById('upload-ok');el.textContent='✓ '+f.name;el.style.display='block';uz.style.borderColor='#22c55e';}
+});
+
+// ── Submit ───────────────────────────────────
+async function submitCode(){
+  hideErr();
+  const desc = document.getElementById('error-desc').value.trim();
+  if(mode==='code'){
+    const code = document.getElementById('code-input').value.trim();
+    const lang = document.getElementById('language').value;
+    if(!lang) return showErr('Please select a language.');
+    if(!code) return showErr('Please paste your code.');
+    if(code.length>15000) return showErr('Code too long — max ~15,000 characters. Split into sections.');
+    await send({type:'code',language:lang,code,error_description:desc,options:[...pills]});
+  } else {
+    if(!uploadedFile) return showErr('Please upload a screenshot of your App Inventor blocks.');
+    const b64 = await toB64(uploadedFile);
+    await send({type:'appinventor',image_base64:b64,image_type:uploadedFile.type,error_description:desc,options:[...pills]});
+  }
+}
+
+async function send(payload){
+  showView('loading');
+  document.getElementById('send-btn').disabled = true;
+  try{
+    const res = await fetch(WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data = await res.json();
+    displayResults(data);
+  } catch(e){
+    showView('home');
+    showErr('Could not reach Make.com. Check WEBHOOK_URL is set and your scenario is ON.');
+  } finally {
+    document.getElementById('send-btn').disabled = false;
+  }
+}
+
+function toB64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file);});}
+
+// ── Results ──────────────────────────────────
+function displayResults(data){
+  showView('results');
+  const tabsEl = document.getElementById('result-tabs');
+  const panelsEl = document.getElementById('result-panels');
+  tabsEl.innerHTML=''; panelsEl.innerHTML='';
+
+  const tabs=[];
+  if(data.debug_result) tabs.push({id:'debug',label:'Debug',content:data.debug_result,type:'code'});
+  if(data.flowchart_mermaid) tabs.push({id:'flowchart',label:'Flowchart',content:data.flowchart_mermaid,type:'flowchart'});
+  if(data.explanation) tabs.push({id:'explain',label:'Explanation',content:data.explanation,type:'prose'});
+
+  if(!tabs.length){
+    panelsEl.innerHTML='<div class="rpanel"><div class="err-toast"><span>⚠</span><span>No results returned. Check your Make.com scenario.</span></div></div>';
+    return;
+  }
+
+  tabs.forEach((tab,i)=>{
+    const btn=document.createElement('button');
+    btn.className='rtab'+(i===0?' active':'');
+    btn.textContent=tab.label; btn.id='rtab-'+tab.id;
+    btn.onclick=()=>switchTab(tab.id);
+    tabsEl.appendChild(btn);
+
+    const panel=document.createElement('div');
+    panel.id='rpanel-'+tab.id;
+    panel.className='rpanel';
+    if(i!==0) panel.classList.add('hidden');
+
+    if(tab.type==='flowchart'){
+      panel.innerHTML=`
+        <div class="rpanel-header">
+          <div class="rpanel-title">Flowchart</div>
+          <button class="copy-btn" onclick="copyC('fc-src',event)">Copy Mermaid</button>
+        </div>
+        <div class="flowchart-block" id="mermaid-render"></div>
+        <div class="rpanel-title" style="margin-bottom:8px">Mermaid source</div>
+        <div class="flowchart-src-block" id="fc-src">${esc(tab.content)}</div>`;
+    } else if(tab.type==='prose'){
+      panel.innerHTML=`
+        <div class="rpanel-header">
+          <div class="rpanel-title">Explanation</div>
+          <button class="copy-btn" onclick="copyC('prose-body',event)">Copy</button>
+        </div>
+        <div class="prose-block" id="prose-body">${esc(tab.content)}</div>`;
+    } else {
+      panel.innerHTML=`
+        <div class="rpanel-header">
+          <div class="rpanel-title">Debug Report</div>
+          <button class="copy-btn" onclick="copyC('code-body',event)">Copy</button>
+        </div>
+        <div class="code-block" id="code-body">${esc(tab.content)}</div>`;
+    }
+    panelsEl.appendChild(panel);
+    if(tab.type==='flowchart') renderMermaid(tab.content,'mermaid-render');
+  });
+}
+
+async function renderMermaid(code,cid){
+  try{
+    const {svg}=await mermaid.render('mg'+Date.now(),code);
+    const el=document.getElementById(cid); if(el) el.innerHTML=svg;
+  } catch{
+    const el=document.getElementById(cid);
+    if(el) el.innerHTML='<span style="font-size:12px;color:var(--text3)">Could not render — Mermaid source shown below.</span>';
+  }
+}
+
+function switchTab(id){
+  document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.rpanel').forEach(p=>p.classList.add('hidden'));
+  document.getElementById('rtab-'+id).classList.add('active');
+  document.getElementById('rpanel-'+id).classList.remove('hidden');
+}
+
+function copyC(id,e){
+  const el=document.getElementById(id);
+  navigator.clipboard.writeText(el.textContent).then(()=>{
+    const t=e.target; t.textContent='Copied!';
+    setTimeout(()=>t.textContent='Copy',2000);
+  });
+}
+
+// ── Helpers ──────────────────────────────────
+function showView(v){
+  document.getElementById('home-view').classList.toggle('hidden',v!=='home');
+  document.getElementById('loading-view').classList.toggle('hidden',v!=='loading');
+  document.getElementById('results-view').classList.toggle('hidden',v!=='results');
+}
+function showErr(m){const el=document.getElementById('err-toast');document.getElementById('err-text').textContent=m;el.classList.remove('hidden');el.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function hideErr(){document.getElementById('err-toast').classList.add('hidden');}
+function resetForm(){
+  showView('home'); hideErr();
+  document.getElementById('code-input').value='';
+  document.getElementById('error-desc').value='';
+  document.getElementById('language').value='';
+  uploadedFile=null;
+  document.getElementById('upload-ok').style.display='none';
+  document.getElementById('upload-zone').style.borderColor='';
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+</script>
+</body>
+</html>
